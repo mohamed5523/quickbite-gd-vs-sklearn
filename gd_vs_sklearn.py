@@ -118,3 +118,36 @@ compare = pd.DataFrame({'gradient_descent': np.append(w, b),
 print(compare.to_string(float_format='%.6f'))
 print("Weights match:", np.allclose(w, model.coef_, atol=1e-3))
 print("Intercept match:", np.allclose(b, model.intercept_, atol=1e-3))
+
+# Step 8: a model is only useful if it beats predicting the training mean
+# all three on the same validation set, y_val always passed first
+baseline = DummyRegressor(strategy='mean')
+baseline.fit(X_train, y_train)
+
+predictions = {
+    'Baseline (training mean)': baseline.predict(X_val),
+    'Gradient descent': predict(X_val, w, b),
+    'sklearn LinearRegression': model.predict(X_val),
+}
+rows = []
+for name, pred in predictions.items():
+    rows.append({'model': name,
+                 'MAE': mean_absolute_error(y_val, pred),
+                 'RMSE': np.sqrt(mean_squared_error(y_val, pred)),
+                 'R2': r2_score(y_val, pred)})
+results = pd.DataFrame(rows).set_index('model')
+
+print("\n=== Step 8: validation metrics ===")
+print("Baseline predicts:", round(baseline.constant_[0][0], 4), "minutes for every order")
+print(results.to_string(float_format='%.4f'))
+
+# Step 9: MAE of the gradient descent model by hand, it must match scikit-learn
+gd_pred = predictions['Gradient descent']
+mae_hand = np.mean(np.abs(y_val - gd_pred))
+mae_sklearn = mean_absolute_error(y_val, gd_pred)
+
+print("\n=== Step 9: MAE by hand ===")
+print(f"By hand: {mae_hand:.6f}  sklearn: {mae_sklearn:.6f}  match: {np.isclose(mae_hand, mae_sklearn)}")
+baseline_mae = results.loc['Baseline (training mean)', 'MAE']
+print(f"Gradient descent MAE is {baseline_mae - mae_hand:.2f} minutes lower than the baseline "
+      f"({(baseline_mae - mae_hand) / baseline_mae:.1%} lower)")
