@@ -151,3 +151,26 @@ print(f"By hand: {mae_hand:.6f}  sklearn: {mae_sklearn:.6f}  match: {np.isclose(
 baseline_mae = results.loc['Baseline (training mean)', 'MAE']
 print(f"Gradient descent MAE is {baseline_mae - mae_hand:.2f} minutes lower than the baseline "
       f"({(baseline_mae - mae_hand) / baseline_mae:.1%} lower)")
+
+# Step 10: a column known only after the delivery inflates the score
+# same rows, and the scaler is again fitted on the training rows only
+leaky_cols = FEATURES + ['arrival_log_minutes']
+X_train_leaky = df.loc[X_train_df.index, leaky_cols]
+X_val_leaky = df.loc[X_val_df.index, leaky_cols]
+leaky_scaler = StandardScaler()
+leaky_scaler.fit(X_train_leaky)
+leaky_model = LinearRegression()
+leaky_model.fit(leaky_scaler.transform(X_train_leaky), y_train)
+leaky_r2 = r2_score(y_val, leaky_model.predict(leaky_scaler.transform(X_val_leaky)))
+
+print("\n=== Step 10: leakage demonstration (validation R2) ===")
+print(f"Honest model (3 features): {results.loc['sklearn LinearRegression', 'R2']:.4f}")
+print(f"Leaky model (+ arrival_log_minutes): {leaky_r2:.4f}")
+
+# Step 11: every choice is made, so the test set is opened once for the honest sklearn model
+test_pred = model.predict(X_test)
+
+print("\n=== Step 11: test set (opened once) ===")
+print(f"Test MAE: {mean_absolute_error(y_test, test_pred):.4f}")
+print(f"Test RMSE: {np.sqrt(mean_squared_error(y_test, test_pred)):.4f}")
+print(f"Test R2: {r2_score(y_test, test_pred):.4f}")
