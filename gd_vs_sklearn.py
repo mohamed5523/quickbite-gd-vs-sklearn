@@ -106,3 +106,15 @@ plt.savefig('loss_curve.png', dpi=150, bbox_inches='tight')
 plt.close()
 print("\n=== Step 6: loss curve ===")
 print("Saved loss_curve.png")
+
+# Step 7: fit scikit-learn on the same scaled training data and check that both give the same line
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+print("\n=== Step 7: gradient descent vs scikit-learn ===")
+compare = pd.DataFrame({'gradient_descent': np.append(w, b),
+                        'sklearn': np.append(model.coef_, model.intercept_)},
+                       index=FEATURES + ['intercept'])
+print(compare.to_string(float_format='%.6f'))
+print("Weights match:", np.allclose(w, model.coef_, atol=1e-3))
+print("Intercept match:", np.allclose(b, model.intercept_, atol=1e-3))
