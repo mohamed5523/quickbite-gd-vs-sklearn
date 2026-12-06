@@ -56,3 +56,53 @@ y_test = y_test.to_numpy()
 
 print("\n=== Step 4: shapes after scaling ===")
 print("X_train:", X_train.shape, "y_train:", y_train.shape)
+
+
+# Step 5: linear regression with my own gradient descent in NumPy, checked against scikit-learn later
+def predict(X, w, b):
+    return X @ w + b
+
+
+def mse(y_true, y_pred):
+    return np.mean((y_true - y_pred) ** 2)
+
+
+def gradients(X, y, w, b):
+    n = len(y)
+    error = predict(X, w, b) - y
+    dw = (2 / n) * (X.T @ error)
+    db = (2 / n) * np.sum(error)
+    return dw, db
+
+
+def gradient_descent(X, y, learning_rate, n_iters):
+    w = np.zeros(X.shape[1])
+    b = 0.0
+    history = []
+    for i in range(n_iters):
+        dw, db = gradients(X, y, w, b)
+        w = w - learning_rate * dw
+        b = b - learning_rate * db
+        history.append(mse(y, predict(X, w, b)))
+    return w, b, history
+
+
+learning_rate = 0.05
+n_iters = 2000
+w, b, history = gradient_descent(X_train, y_train, learning_rate, n_iters)
+
+print("\n=== Step 5: gradient descent ===")
+print("learning_rate:", learning_rate, "n_iters:", n_iters)
+for i in [1, 50, 100, 200, 2000]:
+    print(f"Training MSE after iteration {i}: {history[i - 1]:.4f}")
+
+# Step 6: save the loss curve to a file, no plot window so the script never stops
+plt.figure(figsize=(8, 5))
+plt.plot(range(1, n_iters + 1), history)
+plt.title('Gradient descent: training MSE per iteration')
+plt.xlabel('Iteration')
+plt.ylabel('Training MSE')
+plt.savefig('loss_curve.png', dpi=150, bbox_inches='tight')
+plt.close()
+print("\n=== Step 6: loss curve ===")
+print("Saved loss_curve.png")
